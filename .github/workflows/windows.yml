@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install Scoop and check the five packages
+      - name: Install Scoop and verify the compiler and five tools
         shell: pwsh
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
@@ -33,6 +33,27 @@ jobs:
             $target = if ($env:GITHUB_REF -eq 'refs/heads/main') { "h0/$name" } else { $manifest.FullName }
             & $scoop install $target
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name" }
+            if ($name -eq 'h0') {
+              $compiler = Join-Path $scoopRoot 'apps/h0/current'
+              $seed = Join-Path $compiler 'bootstrap/seed/h0-windows-x64.exe'
+              if ((Get-FileHash -LiteralPath $seed -Algorithm SHA256).Hash -ne '815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2') {
+                throw 'Installed H0 seed compiler hash mismatch'
+              }
+              $shimDirectory = Join-Path $scoopRoot 'shims'
+              $env:PATH = "$shimDirectory;$env:PATH"
+              $command = Get-Command h0 -ErrorAction Stop
+              if ((Split-Path -Parent $command.Source) -ne $shimDirectory) { throw 'h0 was not resolved through Scoop' }
+              $example = Join-Path $compiler 'examples/calendar.h0'
+              h0 check $example
+              if ($LASTEXITCODE -ne 0) { throw 'The example failed h0 check' }
+              $calendar = Join-Path $env:RUNNER_TEMP 'H0 sample calendar.exe'
+              h0 build $example -o $calendar
+              if ($LASTEXITCODE -ne 0) { throw 'The example failed h0 build' }
+              $output = & $calendar 2026
+              if ($LASTEXITCODE -ne 0 -or ($output -join "`n") -notmatch '2026') { throw 'The built calendar did not run' }
+              Write-Host 'H0 compiler shim, source check, build and native calendar verified.'
+              continue
+            }
             $binary = Join-Path $scoopRoot "apps/$name/current/$name-windows-x64.exe"
             if ((Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash -ne $spec.architecture.'64bit'.hash) {
               throw "Installed executable hash mismatch for $name"
