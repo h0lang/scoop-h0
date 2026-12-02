@@ -69,10 +69,12 @@ def main(shims, scratch):
         assert run(exe("h0-jq"), "-nc", "[1,2,3,4] | add") == ["10"]
         print("h0-jq JSON query passed", flush=True)
         doc = Path(folder) / "document.md"
-        doc.write_bytes(b"# H0 smoke\n\n**bold**\n")
-        html = "\n".join(run(exe("h0-md"), str(doc)))
-        assert "<h1>H0 smoke</h1>" in html and "<strong>bold</strong>" in html, html
-        print("h0-md HTML conversion passed", flush=True)
+        markdown = b"\xef\xbb\xbf# H0 smoke\n\n**bold**\n"
+        doc.write_bytes(markdown)
+        expected = ["<h1>H0 smoke</h1>", "<p><strong>bold</strong></p>"]
+        assert run(exe("h0-md"), str(doc)) == expected
+        assert run(exe("h0-md"), input_bytes=markdown) == expected
+        print("h0-md UTF-8 signature handling passed for file and stdin", flush=True)
 
     verify_mcp(exe("h0-mcp"))
     print("h0-mcp initialization, discovery, and tool call passed", flush=True)
