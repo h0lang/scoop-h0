@@ -1,12 +1,12 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Native JSON query engine written in H0.",
   "homepage": "https://github.com/h0lang/h0-jq",
   "license": "Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/h0lang/h0-jq/releases/download/v0.2.1/h0-jq-windows-x64.exe",
-      "hash": "bc3a82a23dc969f466461dd9aa16ca9047be73e93703aa81b9157afa28584a83",
+      "url": "https://github.com/h0lang/h0-jq/releases/download/v0.2.2/h0-jq-windows-x64.exe",
+      "hash": "07ccbf6081be2397740694577d4de70ee9ad6edf0bc802eda2f953a699cdabf7",
       "bin": [
         [
           "h0-jq-windows-x64.exe",
