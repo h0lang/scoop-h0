@@ -1,0 +1,18 @@
+{
+  "version": "0.1.1",
+  "description": "Markdown-to-HTML converter written in H0.",
+  "homepage": "https://github.com/h0lang/h0-md",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/h0lang/h0-md/releases/download/v0.1.1/h0-md-windows-x64.exe",
+      "hash": "9c19ec0ac80eddbbf436e00261a128180c807aa65ac994e2d2747db9b7624946",
+      "bin": [
+        [
+          "h0-md-windows-x64.exe",
+          "h0-md"
+        ]
+      ]
+    }
+  }
+}

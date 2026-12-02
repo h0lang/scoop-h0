@@ -1,0 +1,40 @@
+name: Verify Scoop installs
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Scoop and check the five packages
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-WebRequest 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1' -OutFile $installer
+          $scoopRoot = Join-Path $env:RUNNER_TEMP 'scoop'
+          & $installer -ScoopDir $scoopRoot
+          $scoop = Join-Path $scoopRoot 'shims/scoop.ps1'
+          if (-not (Test-Path -LiteralPath $scoop)) { throw 'Scoop installation did not create the command' }
+          & $scoop bucket add h0 $PWD.Path
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to add the local checkout as a bucket' }
+          foreach ($manifest in (Get-ChildItem -LiteralPath bucket -Filter '*.json')) {
+            $name = $manifest.BaseName
+            $spec = Get-Content -LiteralPath $manifest.FullName -Raw | ConvertFrom-Json
+            & $scoop install "h0/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name" }
+            $binary = Join-Path $scoopRoot "apps/$name/current/$name-windows-x64.exe"
+            if ((Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash -ne $spec.architecture.'64bit'.hash) {
+              throw "Installed executable hash mismatch for $name"
+            }
+            $shim = Join-Path $scoopRoot "shims/$name.exe"
+            if (-not (Test-Path -LiteralPath $shim)) { throw "Missing command shim for $name" }
+          }
+          $jq = Join-Path $scoopRoot 'shims/h0-jq.exe'
+          $result = & $jq -nc '[1,2,3,4] | add'
+          if ($LASTEXITCODE -ne 0 -or $result -ne '10') { throw 'h0-jq command smoke test failed' }

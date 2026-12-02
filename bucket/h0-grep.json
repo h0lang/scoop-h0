@@ -1,0 +1,18 @@
+{
+  "version": "0.1.1",
+  "description": "Fixed-string search CLI written in H0.",
+  "homepage": "https://github.com/h0lang/h0-grep",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/h0lang/h0-grep/releases/download/v0.1.1/h0-grep-windows-x64.exe",
+      "hash": "3cefebf88271c5a45304ecab78823fc7698822a088180d1828689f7184e80229",
+      "bin": [
+        [
+          "h0-grep-windows-x64.exe",
+          "h0-grep"
+        ]
+      ]
+    }
+  }
+}

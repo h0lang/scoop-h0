@@ -1,0 +1,20 @@
+# Project H0 Scoop bucket
+
+Install the standalone H0 tools on Windows x64 with [Scoop](https://scoop.sh/).
+
+```powershell
+scoop bucket add h0 https://github.com/h0lang/scoop-h0
+scoop install h0/h0-jq
+```
+
+| Package | Command | Purpose |
+| --- | --- | --- |
+| `h0/h0-grep` | `h0-grep` | Fixed-string search |
+| `h0/h0-jq` | `h0-jq` | JSON queries and transformations |
+| `h0/h0-mcp` | `h0-mcp` | Four local MCP tools over stdio |
+| `h0/h0-md` | `h0-md` | Markdown to HTML |
+| `h0/h0-redis` | `h0-redis` | RESP2 key-value server |
+
+The manifests pin versioned GitHub release URLs and SHA256 hashes. Visit each tool's repository for usage and platform details. The [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md) also links Linux downloads.
+
+For MCP, point your client's stdio command to the installed executable using the [client setup guide](https://github.com/h0lang/h0-mcp#connect-an-mcp-client).
