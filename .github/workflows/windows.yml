@@ -40,6 +40,5 @@ jobs:
             $shim = Join-Path $scoopRoot "shims/$name.exe"
             if (-not (Test-Path -LiteralPath $shim)) { throw "Missing command shim for $name" }
           }
-          $jq = Join-Path $scoopRoot 'shims/h0-jq.exe'
-          $result = & $jq -nc '[1,2,3,4] | add'
-          if ($LASTEXITCODE -ne 0 -or $result -ne '10') { throw 'h0-jq command smoke test failed' }
+          python -B tests/smoke.py (Join-Path $scoopRoot 'shims') $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'H0 command smoke tests failed' }
