@@ -67,7 +67,9 @@ def main(shims, scratch):
         assert run(exe("h0-grep"), "-Fn", "H0 smoke", str(log)) == ["2:H0 smoke match"]
         print("h0-grep fixed-string match passed", flush=True)
         assert run(exe("h0-jq"), "-nc", "[1,2,3,4] | add") == ["10"]
-        print("h0-jq JSON query passed", flush=True)
+        assert run(exe("h0-jq"), "-c", "keys", input_bytes=b'{"z":1,"a":2}') == ['["a","z"]']
+        assert run(exe("h0-jq"), "-c", "keys", input_bytes=b'[7,8]') == ['[0,1]']
+        print("h0-jq JSON query and sorted object/array keys passed", flush=True)
         doc = Path(folder) / "document.md"
         markdown = b"\xef\xbb\xbf# H0 smoke\n\n**bold**\n"
         doc.write_bytes(markdown)
