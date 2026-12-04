@@ -26,4 +26,6 @@ The manifests pin versioned GitHub release URLs and SHA256 hashes. Visit each to
 
 The `h0-mcp` package installs [native v0.1.5](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.5), including C ABI width-list validation as well as JSON-RPC version and method checks. Unsupported widths such as `16` now return an invalid-argument error instead of a plausible layout. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-mcp`.
 
+The `h0-redis` package installs [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0). The installed-command smoke covers Hash fields and selection between isolated databases in addition to PING/SET/GET. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-redis`.
+
 For MCP, point your client's stdio command to the installed executable using the [client setup guide](https://github.com/h0lang/h0-mcp#connect-an-mcp-client).
