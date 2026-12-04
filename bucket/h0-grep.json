@@ -1,12 +1,12 @@
 {
-  "version": "0.1.1",
-  "description": "Fixed-string search CLI written in H0.",
+  "version": "0.2.1",
+  "description": "Native text search CLI with basic and extended regex, fixed strings and context output.",
   "homepage": "https://github.com/h0lang/h0-grep",
   "license": "Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/h0lang/h0-grep/releases/download/v0.1.1/h0-grep-windows-x64.exe",
-      "hash": "3cefebf88271c5a45304ecab78823fc7698822a088180d1828689f7184e80229",
+      "url": "https://github.com/h0lang/h0-grep/releases/download/v0.2.1/h0-grep-windows-x64.exe",
+      "hash": "32f73a4a628bd31da82865a122c4175a49a090be0a6f5aaf467f853d98a0ad57",
       "bin": [
         [
           "h0-grep-windows-x64.exe",
