@@ -93,6 +93,24 @@ def verify_redis(command):
                     assert reply.readline() == b"+OK\r\n"
                     connection.sendall(b"*2\r\n$3\r\nGET\r\n$2\r\nh0\r\n")
                     assert [reply.readline(), reply.readline()] == [b"$2\r\n", b"ok\r\n"]
+
+                    def check_resp(words, expected, label):
+                        encoded = [word.encode("ascii") for word in words]
+                        payload = (b"*" + str(len(encoded)).encode() + b"\r\n" +
+                                   b"".join(b"$" + str(len(word)).encode() + b"\r\n" + word + b"\r\n"
+                                            for word in encoded))
+                        connection.sendall(payload)
+                        actual = [reply.readline() for _ in expected]
+                        if actual != expected:
+                            raise AssertionError(f"Redis {label}: expected {expected!r}, got {actual!r}")
+
+                    check_resp(("HSET", "hash-smoke", "f1", "v1", "f2", "v2"), [b":2\r\n"], "HSET fields")
+                    check_resp(("HGET", "hash-smoke", "f1"), [b"$2\r\n", b"v1\r\n"], "HGET value")
+                    check_resp(("HLEN", "hash-smoke"), [b":2\r\n"], "HLEN")
+                    check_resp(("SELECT", "1"), [b"+OK\r\n"], "SELECT DB1")
+                    check_resp(("GET", "h0"), [b"$-1\r\n"], "DB1 isolation")
+                    check_resp(("SELECT", "0"), [b"+OK\r\n"], "SELECT DB0")
+                    check_resp(("GET", "h0"), [b"$2\r\n", b"ok\r\n"], "DB0 value retained")
         finally:
             if server.poll() is None:
                 subprocess.run(["taskkill.exe", "/PID", str(server.pid), "/T", "/F"],
