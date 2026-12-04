@@ -26,20 +26,39 @@ def verify_grep(command, log):
 
 
 def verify_mcp(command):
+    def require(condition, message):
+        if not condition:
+            raise AssertionError(message)
+
     requests = [
         {"id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05",
          "capabilities": {}, "clientInfo": {"name": "scoop-smoke", "version": "1.0"}}},
         {"method": "notifications/initialized"},
         {"id": 2, "method": "tools/list"},
         {"id": 3, "method": "tools/call", "params": {"name": "h0_base64", "arguments": {"input": "H0!"}}},
+        {"jsonrpc": "1.0", "id": 4, "method": "tools/call", "params": {"name": "h0_base64", "arguments": {"input": "invalid envelope"}}},
+        {"id": 5, "method": "ping"},
+        {"id": 6, "method": None},
+        {"id": 7, "method": "ping"},
+        {"id": 8, "method": "tools/call", "params": {"name": "h0_base64", "arguments": {"input": "x" * 16385}}},
+        {"id": 9, "method": "tools/call", "params": {"name": "h0_base64", "arguments": {"input": ""}}},
     ]
     payload = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
     responses = [json.loads(line) for line in run(command, input_bytes=payload.encode("utf-8"))]
-    assert [r["id"] for r in responses] == [1, 2, 3], responses
-    assert responses[0]["result"]["serverInfo"]["name"] == "h0-mcp"
-    names = {tool["name"] for tool in responses[1]["result"]["tools"]}
-    assert names == {"h0_sha256", "h0_base64", "h0_merkle_root", "h0_cabi_layout"}
-    assert responses[2]["result"]["content"][0]["text"] == "SDAh", responses[2]
+    require([r["id"] for r in responses] == list(range(1, 10)), "MCP response IDs or notification silence differ")
+    server = responses[0]["result"]["serverInfo"]
+    require(server["name"] == "h0-mcp" and server["version"] == "0.1.4", "Installed MCP version differs")
+    tools = responses[1]["result"]["tools"]
+    require({tool["name"] for tool in tools} == {"h0_sha256", "h0_base64", "h0_merkle_root", "h0_cabi_layout"}, "Tool inventory differs")
+    base64 = next(tool for tool in tools if tool["name"] == "h0_base64")
+    require("16384" in base64["inputSchema"]["properties"]["input"]["description"], "Current input capacity description missing")
+    require(responses[2]["result"]["content"][0]["text"] == "SDAh", "Base64 reference differs")
+    for offset in [3, 5]:
+        require(responses[offset]["error"]["code"] == -32600, "Invalid envelope did not return -32600")
+    for offset in [4, 6]:
+        require(responses[offset]["result"] == {}, "Ping recovery failed")
+    require(responses[7]["error"]["code"] == -32602, "Capacity rejection differs")
+    require(responses[8]["result"]["content"][0]["text"] == "", "Empty Base64 recovery failed")
 
 
 def verify_redis(command):
@@ -88,7 +107,7 @@ def main(shims, scratch):
         print("h0-md UTF-8 signature handling passed for file and stdin", flush=True)
 
     verify_mcp(exe("h0-mcp"))
-    print("h0-mcp initialization, discovery, and tool call passed", flush=True)
+    print("h0-mcp 0.1.4 initialization, discovery, input limits, envelope rejection and recovery passed", flush=True)
     verify_redis(exe("h0-redis"))
     print("h0-redis loopback RESP2 commands passed", flush=True)
 
