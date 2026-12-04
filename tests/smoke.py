@@ -17,7 +17,7 @@ def run(command, *args, input_bytes=None):
 
 
 def verify_grep(command, log):
-    assert run(command, "--version") == ["h0-grep 0.2.1"]
+    assert run(command, "--version") == ["h0-grep 0.2.2"]
     assert run(command, "-Fn", "H0 smoke", str(log)) == ["2:H0 smoke match"]
     assert run(command, "-Eon", "[0-9]+", input_bytes=b"id=12 next=7\n") == ["1:12", "1:7"]
     assert run(command, "-Ew", "[^a]{0,2}", input_bytes=b" a\n") == [" a"]

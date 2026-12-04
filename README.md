@@ -18,7 +18,7 @@ scoop install h0/h0-grep
 | `h0/h0-md` | `h0-md` | Markdown to HTML |
 | `h0/h0-redis` | `h0-redis` | RESP2 key-value server |
 
-The `h0-grep` package now installs [v0.2.1](https://github.com/h0lang/h0-grep/releases/tag/v0.2.1), including the whole-word empty-match fix. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
+The `h0-grep` package now installs [v0.2.2](https://github.com/h0lang/h0-grep/releases/tag/v0.2.2), accepting exact-limit final records at EOF while retaining the raw 64 MiB record limit and existing separator boundaries. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
 
 Run `h0 --help` after installing the compiler. See the [H0 CLI starter](https://github.com/h0lang/h0-cli-starter) for a project that checks and builds H0 source.
 
