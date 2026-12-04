@@ -6,16 +6,19 @@ Install the H0 compiler and standalone tools on Windows x64 with [Scoop](https:/
 scoop bucket add h0 https://github.com/h0lang/scoop-h0
 scoop install h0/h0
 scoop install h0/h0-jq
+scoop install h0/h0-grep
 ```
 
 | Package | Command | Purpose |
 | --- | --- | --- |
 | `h0/h0` | `h0` | Native compiler, CLI, and examples |
-| `h0/h0-grep` | `h0-grep` | Fixed-string search |
+| `h0/h0-grep` | `h0-grep` | Basic and extended regex, fixed strings and context output |
 | `h0/h0-jq` | `h0-jq` | JSON queries and transformations |
 | `h0/h0-mcp` | `h0-mcp` | Four local MCP tools over stdio |
 | `h0/h0-md` | `h0-md` | Markdown to HTML |
 | `h0/h0-redis` | `h0-redis` | RESP2 key-value server |
+
+The `h0-grep` package now installs [v0.2.1](https://github.com/h0lang/h0-grep/releases/tag/v0.2.1), including the whole-word empty-match fix. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
 
 Run `h0 --help` after installing the compiler. See the [H0 CLI starter](https://github.com/h0lang/h0-cli-starter) for a project that checks and builds H0 source.
 
