@@ -42,12 +42,21 @@ def verify_mcp(command):
         {"id": 7, "method": "ping"},
         {"id": 8, "method": "tools/call", "params": {"name": "h0_base64", "arguments": {"input": "x" * 16385}}},
         {"id": 9, "method": "tools/call", "params": {"name": "h0_base64", "arguments": {"input": ""}}},
+        {"id": 10, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": "16"}}},
+        {"id": 11, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": "1,4,8,8"}}},
+        {"id": 12, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": "\v1"}}},
+        {"id": 13, "method": "ping"},
+        {"id": 14, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": "1,,4"}}},
+        {"id": 15, "method": "ping"},
+        {"id": 16, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": " 1 , 4,8 , 8 "}}},
+        {"id": 17, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": "1\f"}}},
+        {"id": 18, "method": "ping"},
     ]
     payload = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
     responses = [json.loads(line) for line in run(command, input_bytes=payload.encode("utf-8"))]
-    require([r["id"] for r in responses] == list(range(1, 10)), "MCP response IDs or notification silence differ")
+    require([r["id"] for r in responses] == list(range(1, 19)), "MCP response IDs or notification silence differ")
     server = responses[0]["result"]["serverInfo"]
-    require(server["name"] == "h0-mcp" and server["version"] == "0.1.4", "Installed MCP version differs")
+    require(server["name"] == "h0-mcp" and server["version"] == "0.1.5", "Installed MCP version differs")
     tools = responses[1]["result"]["tools"]
     require({tool["name"] for tool in tools} == {"h0_sha256", "h0_base64", "h0_merkle_root", "h0_cabi_layout"}, "Tool inventory differs")
     base64 = next(tool for tool in tools if tool["name"] == "h0_base64")
@@ -59,6 +68,13 @@ def verify_mcp(command):
         require(responses[offset]["result"] == {}, "Ping recovery failed")
     require(responses[7]["error"]["code"] == -32602, "Capacity rejection differs")
     require(responses[8]["result"]["content"][0]["text"] == "", "Empty Base64 recovery failed")
+    for offset in [9, 11, 13, 16]:
+        require(responses[offset].get("error") == {"code": -32602, "message": "Expected widths 1,2,4,8"}, "Width syntax rejection differs")
+        require("result" not in responses[offset], "Rejected width produced a layout")
+    for offset in [10, 15]:
+        require(responses[offset]["result"]["content"] == [{"type": "text", "text": "size=24 offsets=[0,4,8,16]"}], "Corrected C ABI layout differs")
+    for offset in [12, 14, 17]:
+        require(responses[offset].get("result") == {}, "Width-error ping recovery failed")
 
 
 def verify_redis(command):
@@ -107,7 +123,7 @@ def main(shims, scratch):
         print("h0-md UTF-8 signature handling passed for file and stdin", flush=True)
 
     verify_mcp(exe("h0-mcp"))
-    print("h0-mcp 0.1.4 initialization, discovery, input limits, envelope rejection and recovery passed", flush=True)
+    print("h0-mcp 0.1.5 initialization, discovery, input limits, envelope and C ABI syntax rejection, corrected calls and recovery passed", flush=True)
     verify_redis(exe("h0-redis"))
     print("h0-redis loopback RESP2 commands passed", flush=True)
 
