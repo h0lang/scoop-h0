@@ -20,7 +20,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           function Assert-DTaskPath([string] $Value, [string] $Label) {
-            if (-not [IO.Path]::IsPathFullyQualified($Value) -or $Value -notmatch '^[dD]:[\/]') {
+            if (-not [IO.Path]::IsPathFullyQualified($Value) -or $Value -notmatch '^[dD]:[\\/]') {
               throw "$Label must be an absolute D-drive path"
             }
             $full = [IO.Path]::GetFullPath($Value)
@@ -98,7 +98,7 @@ jobs:
           $configuration = Get-Content -LiteralPath $configurationFile -Raw | ConvertFrom-Json
           foreach ($pair in @(@('root_path', $scoopRoot), @('cache_path', $scoopCache), @('global_path', $scoopGlobal))) {
             $actual = [string] $configuration.($pair[0])
-            if (-not [IO.Path]::IsPathFullyQualified($actual) -or $actual -notmatch '^[dD]:[\/]' -or
+            if (-not [IO.Path]::IsPathFullyQualified($actual) -or $actual -notmatch '^[dD]:[\\/]' -or
                 [IO.Path]::GetFullPath($actual) -ne [IO.Path]::GetFullPath($pair[1])) {
               throw "Installed Scoop configuration differs: $($pair[0])"
             }
