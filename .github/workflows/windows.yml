@@ -68,6 +68,84 @@ jobs:
               [IO.File]::WriteAllText($decodedPath, $rows[0].code + "`n", [Text.UTF8Encoding]::new($false))
               h0 check $decodedPath
               if ($LASTEXITCODE -ne 0) { throw 'Scoop-installed H0 could not check decoded corpus source' }
+              $compilerProbeHost = (Get-Process -Id $PID).Path
+              @'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import tempfile
+          
+          
+          def require(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          
+          
+          shim = Path(sys.argv[1]).absolute()
+          shim_directory = Path(sys.argv[2]).absolute()
+          temporary_root = Path(sys.argv[3]).absolute()
+          powershell_host = Path(sys.argv[4]).absolute()
+          require(os.name == 'nt', 'Installed Scoop shim test requires Windows')
+          require(shim.drive.upper() == 'D:' and temporary_root.drive.upper() == 'D:',
+                  'Installed shim and all new test files must be on D')
+          require(os.path.normcase(str(shim.parent)) == os.path.normcase(str(shim_directory)),
+                  'Resolved h0 command is not the installed Scoop shim')
+          require(shim.is_file(), 'Installed shim is missing')
+          scratch = Path(tempfile.mkdtemp(prefix='H0 compiler diagnostics ', dir=temporary_root))
+          child_env = dict(os.environ)
+          for variable, name in [('TEMP', 'tmp'), ('TMP', 'tmp'), ('TMPDIR', 'tmp'),
+                                 ('USERPROFILE', 'profile'), ('APPDATA', 'appdata'),
+                                 ('LOCALAPPDATA', 'localappdata'), ('XDG_CACHE_HOME', 'cache')]:
+              directory = scratch / name
+              directory.mkdir(exist_ok=True)
+              child_env[variable] = str(directory)
+          suffix = shim.suffix.lower()
+          if suffix in ('.cmd', '.bat'):
+              command_prefix = [os.environ['COMSPEC'], '/d', '/c', str(shim)]
+          elif suffix == '.ps1':
+              require(powershell_host.is_file(), 'Current PowerShell host is missing')
+              command_prefix = [str(powershell_host), '-NoProfile', '-NonInteractive', '-File', str(shim)]
+          elif suffix == '.exe':
+              command_prefix = [str(shim)]
+          else:
+              raise RuntimeError('Unsupported resolved shim format: ' + suffix)
+          fixture = scratch / 'bad-hint.h0'
+          fixture.write_bytes(b'0 :no_such_fn\n')
+          failed_app = scratch / 'failed-app.exe'
+          commands = []
+          for name in ('check', 'build', 'run'):
+              args = command_prefix + [name, str(fixture)]
+              if name == 'build':
+                  args += ['-o', str(failed_app)]
+              completed = subprocess.run(args, cwd=scratch, env=child_env,
+                                         stdin=subprocess.DEVNULL, capture_output=True, timeout=90)
+              (scratch / (name + '.stdout')).write_bytes(completed.stdout)
+              (scratch / (name + '.stderr')).write_bytes(completed.stderr)
+              row = {'command': name, 'args': args, 'exit': completed.returncode,
+                     'stdout': completed.stdout.decode('utf-8'), 'stderr': completed.stderr.decode('utf-8'),
+                     'stdout_sha256': hashlib.sha256(completed.stdout).hexdigest(),
+                     'stderr_sha256': hashlib.sha256(completed.stderr).hexdigest()}
+              commands.append(row)
+              require(completed.returncode == 2, name + ' did not preserve compile exit2: ' + repr(row))
+              diagnostic = completed.stdout if name == 'check' else completed.stderr
+              require(b'error E103:' in diagnostic and b'[hint:' in diagnostic,
+                      name + ' missing selected unknown-call diagnostic: ' + repr(row))
+              if name != 'check':
+                  require(completed.stdout == b'', name + ' leaked diagnostics to stdout')
+                  require(str(fixture).encode('utf-8') in diagnostic, name + ' missing original source context')
+              require(not failed_app.exists(), 'Failed build published an artifact')
+          record = {'passed': True, 'installed_shim': str(shim), 'shim_format': suffix,
+                    'source_fixture_hex': fixture.read_bytes().hex(), 'commands': commands,
+                    'selected_negative_checks': 3, 'failed_artifact_absent': not failed_app.exists(),
+                    'model_calls': 0, 'persistent_server_started': False}
+          (scratch / 'verification.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n',
+                                                    encoding='utf-8')
+          print('H0_NATIVE_R3_INSTALLED_SHIM_DIAGNOSTICS ' + json.dumps(record, ensure_ascii=False))
+          '@ | python -B - $command.Source $shimDirectory $env:RUNNER_TEMP $compilerProbeHost
+              if ($LASTEXITCODE -ne 0) { throw 'Installed H0 shim diagnostic regression failed' }
               Write-Host 'H0 compiler shim, source check, build and native calendar verified.'
               continue
             }
