@@ -14,6 +14,10 @@ jobs:
           persist-credentials: false
       - name: Install Scoop and verify the compiler and five tools
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
           Invoke-WebRequest 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1' -OutFile $installer
