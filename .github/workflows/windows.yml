@@ -9,20 +9,119 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
+      - name: Establish D-only task paths before checkout
+        shell: pwsh
+        env:
+          TEMP: D:/a/_temp
+          TMP: D:/a/_temp
+          TMPDIR: D:/a/_temp
+          LOCALAPPDATA: D:/a/_temp/h0-scoop-startup-${{ github.run_id }}-${{ github.run_attempt }}-localappdata
+          PSModuleAnalysisCachePath: D:/a/_temp/h0-scoop-startup-${{ github.run_id }}-${{ github.run_attempt }}-ModuleAnalysisCache
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Assert-DTaskPath([string] $Value, [string] $Label) {
+            if (-not [IO.Path]::IsPathFullyQualified($Value) -or $Value -notmatch '^[dD]:[\/]') {
+              throw "$Label must be an absolute D-drive path"
+            }
+            $full = [IO.Path]::GetFullPath($Value)
+            $cursor = $full
+            while ($cursor) {
+              if (Test-Path -LiteralPath $cursor) {
+                $item = Get-Item -LiteralPath $cursor -Force
+                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                  throw "$Label contains an unverified reparse point"
+                }
+              }
+              $cursor = [IO.Path]::GetDirectoryName($cursor)
+            }
+            return $full
+          }
+          $runnerTemp = Assert-DTaskPath $env:RUNNER_TEMP 'RUNNER_TEMP'
+          $workspace = Assert-DTaskPath $env:GITHUB_WORKSPACE 'GITHUB_WORKSPACE'
+          $environmentFile = Assert-DTaskPath $env:GITHUB_ENV 'GITHUB_ENV'
+          foreach ($variable in @('TEMP', 'TMP', 'TMPDIR', 'LOCALAPPDATA', 'PSModuleAnalysisCachePath')) {
+            $null = Assert-DTaskPath ([Environment]::GetEnvironmentVariable($variable, 'Process')) $variable
+          }
+          if (Test-Path -LiteralPath $env:PSModuleAnalysisCachePath -PathType Container) {
+            throw 'PSModuleAnalysisCachePath must identify a file'
+          }
+          foreach ($variable in @('SCOOP', 'SCOOP_GLOBAL', 'SCOOP_CACHE')) {
+            foreach ($scope in @('Process', 'User', 'Machine')) {
+              if ([Environment]::GetEnvironmentVariable($variable, $scope)) {
+                throw "Unexpected inherited $variable in $scope scope"
+              }
+            }
+          }
+          $taskRoot = Join-Path $runnerTemp "h0-scoop-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Path $taskRoot -ErrorAction Stop | Out-Null
+          $paths = [ordered]@{
+            SCOOP_JOB_ROOT = $taskRoot
+            TEMP = (Join-Path $taskRoot 'tmp')
+            TMP = (Join-Path $taskRoot 'tmp')
+            TMPDIR = (Join-Path $taskRoot 'tmp')
+            XDG_CONFIG_HOME = (Join-Path $taskRoot 'config')
+            XDG_CACHE_HOME = (Join-Path $taskRoot 'cache')
+            XDG_DATA_HOME = (Join-Path $taskRoot 'data')
+            XDG_STATE_HOME = (Join-Path $taskRoot 'state')
+            USERPROFILE = (Join-Path $taskRoot 'profile')
+            APPDATA = (Join-Path $taskRoot 'appdata')
+            LOCALAPPDATA = (Join-Path $taskRoot 'localappdata')
+            PSModuleAnalysisCachePath = (Join-Path $taskRoot 'cache/ModuleAnalysisCache')
+          }
+          foreach ($entry in $paths.GetEnumerator()) {
+            $directory = if ($entry.Key -eq 'PSModuleAnalysisCachePath') {
+              Split-Path -Path $entry.Value -Parent
+            } else { $entry.Value }
+            if (-not (Test-Path -LiteralPath $directory)) {
+              New-Item -ItemType Directory -Path $directory -ErrorAction Stop | Out-Null
+            }
+            [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
+            "$($entry.Key)=$($entry.Value)" | Out-File -LiteralPath $environmentFile -Encoding utf8 -Append
+          }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Install Scoop and verify the compiler and five tools
         shell: pwsh
         env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-          TMPDIR: ${{ runner.temp }}
+          TEMP: ${{ env.SCOOP_JOB_ROOT }}/tmp
+          TMP: ${{ env.SCOOP_JOB_ROOT }}/tmp
+          TMPDIR: ${{ env.SCOOP_JOB_ROOT }}/tmp
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
           Invoke-WebRequest 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1' -OutFile $installer
           $scoopRoot = Join-Path $env:RUNNER_TEMP 'scoop'
-          & $installer -ScoopDir $scoopRoot
+          $scoopCache = Join-Path $env:SCOOP_JOB_ROOT 'scoop-cache'
+          $scoopGlobal = Join-Path $env:SCOOP_JOB_ROOT 'scoop-global'
+          & $installer -ScoopDir $scoopRoot -ScoopCacheDir $scoopCache -ScoopGlobalDir $scoopGlobal
+          $configurationFile = Join-Path $env:XDG_CONFIG_HOME 'scoop/config.json'
+          $configuration = Get-Content -LiteralPath $configurationFile -Raw | ConvertFrom-Json
+          foreach ($pair in @(@('root_path', $scoopRoot), @('cache_path', $scoopCache), @('global_path', $scoopGlobal))) {
+            $actual = [string] $configuration.($pair[0])
+            if (-not [IO.Path]::IsPathFullyQualified($actual) -or $actual -notmatch '^[dD]:[\/]' -or
+                [IO.Path]::GetFullPath($actual) -ne [IO.Path]::GetFullPath($pair[1])) {
+              throw "Installed Scoop configuration differs: $($pair[0])"
+            }
+          }
+          $installedScoop = Join-Path $scoopRoot 'apps/scoop/current'
+          $scoopSource = (git -C $installedScoop rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $scoopSource -notmatch '^[0-9a-f]{40}$') { throw 'Unable to observe installed Scoop source' }
+          $pathRecord = [ordered]@{
+            passed = $true
+            installer_commit = 'e983215f03f87e63e341337fe106fb5fc9c35bd1'
+            installed_Scoop_commit = $scoopSource
+            path_review_Scoop_commit = 'e6aa3b366bdee8ed138c1e0f7b85192ebdd35d0f'
+            installed_source_matches_path_review = ($scoopSource -eq 'e6aa3b366bdee8ed138c1e0f7b85192ebdd35d0f')
+            root_path = $configuration.root_path
+            cache_path = $configuration.cache_path
+            global_path = $configuration.global_path
+            config_file = $configurationFile
+            task_root = $env:SCOOP_JOB_ROOT
+            original_installer_user_PATH_registry_update_expected = $true
+            all_Windows_registry_writes_absent_claimed = $false
+            all_dependency_file_writes_traced = $false
+          }
+          Write-Host ('SCOOP_D_PATH_OBSERVATION ' + ($pathRecord | ConvertTo-Json -Compress))
           $scoop = Join-Path $scoopRoot 'shims/scoop.ps1'
           if (-not (Test-Path -LiteralPath $scoop)) { throw 'Scoop installation did not create the command' }
           if ($env:GITHUB_REF -eq 'refs/heads/main') {

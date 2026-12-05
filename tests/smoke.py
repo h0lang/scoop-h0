@@ -63,7 +63,7 @@ def verify_mcp(command):
     responses = [json.loads(line) for line in run(command, input_bytes=b"\n".join(frames) + b"\n")]
     require([r["id"] for r in responses] == list(range(1, 21)), "MCP response IDs or notification silence differ")
     server = responses[0]["result"]["serverInfo"]
-    require(server["name"] == "h0-mcp" and server["version"] == "0.1.6", "Installed MCP version differs")
+    require(server["name"] == "h0-mcp" and server["version"] == "0.1.7", "Installed MCP version differs")
     tools = responses[1]["result"]["tools"]
     require({tool["name"] for tool in tools} == {"h0_sha256", "h0_base64", "h0_merkle_root", "h0_cabi_layout"}, "Tool inventory differs")
     base64 = next(tool for tool in tools if tool["name"] == "h0_base64")
