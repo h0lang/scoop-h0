@@ -20,6 +20,8 @@ scoop install h0/h0-grep
 
 The `h0-grep` package now installs [v0.2.2](https://github.com/h0lang/h0-grep/releases/tag/v0.2.2), accepting exact-limit final records at EOF while retaining the raw 64 MiB record limit and existing separator boundaries. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
 
+The `h0` package version `0.1.1.3` installs the [v0.1.1 native bundle r3](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-05-r3.zip) from [source 8c4fb109](https://github.com/h0lang/h0/tree/8c4fb109c6f5d7bfb31dc9a185e05dbc62fff832). This packaging revision includes available native check diagnostics on failed `h0 build` and `h0 run` compilations while preserving the original exit status. The installed-shim regression checks the selected unknown-call E103 case and hint; it is not a new compiler semantic version. Existing users can run `scoop update`, then `scoop update h0`.
+
 Run `h0 --help` after installing the compiler. See the [H0 CLI starter](https://github.com/h0lang/h0-cli-starter) for a project that checks and builds H0 source.
 
 The manifests pin versioned GitHub release URLs and SHA256 hashes. Visit each tool's repository for usage and platform details. The [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md) also links Linux downloads.
