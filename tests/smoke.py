@@ -52,11 +52,18 @@ def verify_mcp(command):
         {"id": 17, "method": "tools/call", "params": {"name": "h0_cabi_layout", "arguments": {"fields": "1\f"}}},
         {"id": 18, "method": "ping"},
     ]
-    payload = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
-    responses = [json.loads(line) for line in run(command, input_bytes=payload.encode("utf-8"))]
-    require([r["id"] for r in responses] == list(range(1, 19)), "MCP response IDs or notification silence differ")
+    rich = {"jsonrpc": "2.0", "id": 19, "method": "ping", "extra": [[] for _ in range(21000)]}
+    rich_frame = json.dumps(rich, separators=(",", ":")).encode("utf-8")
+    require(len(rich_frame) < 65536, "Token-rich fixture exceeds the frame limit before padding")
+    rich_frame += b" " * (65536 - len(rich_frame))
+    require(len(rich_frame) == 65536 and json.loads(rich_frame) == rich,
+            "Token-rich fixture must be exact-limit valid JSON")
+    frames = [json.dumps({"jsonrpc": "2.0", **r}).encode("utf-8") for r in requests]
+    frames.extend([rich_frame, json.dumps({"jsonrpc": "2.0", "id": 20, "method": "ping"}).encode("utf-8")])
+    responses = [json.loads(line) for line in run(command, input_bytes=b"\n".join(frames) + b"\n")]
+    require([r["id"] for r in responses] == list(range(1, 21)), "MCP response IDs or notification silence differ")
     server = responses[0]["result"]["serverInfo"]
-    require(server["name"] == "h0-mcp" and server["version"] == "0.1.5", "Installed MCP version differs")
+    require(server["name"] == "h0-mcp" and server["version"] == "0.1.6", "Installed MCP version differs")
     tools = responses[1]["result"]["tools"]
     require({tool["name"] for tool in tools} == {"h0_sha256", "h0_base64", "h0_merkle_root", "h0_cabi_layout"}, "Tool inventory differs")
     base64 = next(tool for tool in tools if tool["name"] == "h0_base64")
@@ -75,6 +82,8 @@ def verify_mcp(command):
         require(responses[offset]["result"]["content"] == [{"type": "text", "text": "size=24 offsets=[0,4,8,16]"}], "Corrected C ABI layout differs")
     for offset in [12, 14, 17]:
         require(responses[offset].get("result") == {}, "Width-error ping recovery failed")
+    require(responses[18] == {"jsonrpc": "2.0", "id": 19, "result": {}}, "Exact-limit token-rich valid frame failed")
+    require(responses[19] == {"jsonrpc": "2.0", "id": 20, "result": {}}, "Token-rich frame recovery failed")
 
 
 def verify_redis(command):
@@ -141,7 +150,7 @@ def main(shims, scratch):
         print("h0-md UTF-8 signature handling passed for file and stdin", flush=True)
 
     verify_mcp(exe("h0-mcp"))
-    print("h0-mcp 0.1.5 initialization, discovery, input limits, envelope and C ABI syntax rejection, corrected calls and recovery passed", flush=True)
+    print("h0-mcp 0.1.6 initialization, discovery, input limits, envelope and C ABI syntax rejection, exact-65536 token-rich valid frame and recovery passed", flush=True)
     verify_redis(exe("h0-redis"))
     print("h0-redis loopback RESP2 commands passed", flush=True)
 

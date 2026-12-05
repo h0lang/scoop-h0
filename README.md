@@ -26,7 +26,7 @@ Run `h0 --help` after installing the compiler. See the [H0 CLI starter](https://
 
 The manifests pin versioned GitHub release URLs and SHA256 hashes. Visit each tool's repository for usage and platform details. The [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md) also links Linux downloads.
 
-The `h0-mcp` package installs [native v0.1.5](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.5), including C ABI width-list validation as well as JSON-RPC version and method checks. Unsupported widths such as `16` now return an invalid-argument error instead of a plausible layout. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-mcp`.
+The `h0-mcp` package installs [native v0.1.6](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.6), including fixed JSON token scratch capacity for valid requests within the 64 KiB frame limit. The installed-command smoke checks a token-rich valid JSON frame of exactly 65,536 bytes and a subsequent recovery ping, alongside the existing initialization, input-limit, envelope and C ABI validation checks. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-mcp`.
 
 The `h0-redis` package installs [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0). The installed-command smoke covers Hash fields and selection between isolated databases in addition to PING/SET/GET. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-redis`.
 
