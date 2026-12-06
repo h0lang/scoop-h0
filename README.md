@@ -14,7 +14,7 @@ scoop install h0/h0-grep
 | `h0/h0` | `h0` | Native compiler, CLI, and examples |
 | `h0/h0-grep` | `h0-grep` | Basic and extended regex, fixed strings and context output |
 | `h0/h0-jq` | `h0-jq` | JSON queries and transformations |
-| `h0/h0-mcp` | `h0-mcp` | Four local MCP tools over stdio |
+| `h0/h0-mcp` | `h0-mcp` | Five local MCP tools over stdio |
 | `h0/h0-md` | `h0-md` | Markdown to HTML |
 | `h0/h0-redis` | `h0-redis` | RESP2 key-value server |
 
@@ -26,7 +26,7 @@ Run `h0 --help` after installing the compiler. See the [H0 CLI starter](https://
 
 The manifests pin versioned GitHub release URLs and SHA256 hashes. Visit each tool's repository for usage and platform details. The [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md) also links Linux downloads.
 
-The `h0-mcp` package installs [native v0.1.6](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.6), including fixed JSON token scratch capacity for valid requests within the 64 KiB frame limit. The installed-command smoke checks a token-rich valid JSON frame of exactly 65,536 bytes and a subsequent recovery ping, alongside the existing initialization, input-limit, envelope and C ABI validation checks. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-mcp`.
+The `h0-mcp` package installs [native v0.1.11](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.11), exposing SHA-256, Base64 encoding, canonical Base64 decoding into UTF-8 text, H0 source Merkle roots and C ABI layout. The installed-command smoke checks five-tool discovery, a decode reference, invalid pad-bit rejection and same-session recovery. It retains the initialization, input-limit, envelope and C ABI checks, plus an exactly 65,536-byte token-rich valid frame and recovery ping. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-mcp`.
 
 The `h0-redis` package installs [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0). The installed-command smoke covers Hash fields and selection between isolated databases in addition to PING/SET/GET. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-redis`.
 
