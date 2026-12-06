@@ -20,6 +20,8 @@ scoop install h0/h0-grep
 
 The `h0-grep` package now installs [v0.2.3](https://github.com/h0lang/h0-grep/releases/tag/v0.2.3), accepting a literal closing bracket as the first bracket-expression item for BRE and ERE. Installed-command smoke checks cover negation, POSIX classes and incomplete-class rejection while retaining the existing search and whole-word checks. The exact-limit EOF correction from 0.2.2 is retained. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
 
+The `h0-md` package installs [v0.1.3](https://github.com/h0lang/h0-md/releases/tag/v0.1.3). Installed-command smoke preserves the UTF-8 BOM checks and verifies that an exactly 64 MiB document renders completely from stdin and a file, while one additional byte is rejected in both modes. This is a bounded package check, separate from the native full regression harness. Existing users can run `scoop update`, then `scoop update h0-md`.
+
 The `h0` package version `0.1.1.3` installs the [v0.1.1 native bundle r3](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-05-r3.zip) from [source 8c4fb109](https://github.com/h0lang/h0/tree/8c4fb109c6f5d7bfb31dc9a185e05dbc62fff832). This packaging revision includes available native check diagnostics on failed `h0 build` and `h0 run` compilations while preserving the original exit status. The installed-shim regression checks the selected unknown-call E103 case and hint; it is not a new compiler semantic version. Existing users can run `scoop update`, then `scoop update h0`.
 
 Run `h0 --help` after installing the compiler. See the [H0 CLI starter](https://github.com/h0lang/h0-cli-starter) for a project that checks and builds H0 source.
