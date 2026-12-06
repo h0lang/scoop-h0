@@ -63,7 +63,7 @@ def verify_mcp(command):
     responses = [json.loads(line) for line in run(command, input_bytes=b"\n".join(frames) + b"\n")]
     require([r["id"] for r in responses] == list(range(1, 21)), "MCP response IDs or notification silence differ")
     server = responses[0]["result"]["serverInfo"]
-    require(server["name"] == "h0-mcp" and server["version"] == "0.1.8", "Installed MCP version differs")
+    require(server["name"] == "h0-mcp" and server["version"] == "0.1.9", "Installed MCP version differs")
     tools = responses[1]["result"]["tools"]
     require({tool["name"] for tool in tools} == {"h0_sha256", "h0_base64", "h0_merkle_root", "h0_cabi_layout"}, "Tool inventory differs")
     base64 = next(tool for tool in tools if tool["name"] == "h0_base64")
@@ -150,7 +150,7 @@ def main(shims, scratch):
         print("h0-md UTF-8 signature handling passed for file and stdin", flush=True)
 
     verify_mcp(exe("h0-mcp"))
-    print("h0-mcp 0.1.8 initialization, discovery, input limits, envelope and C ABI syntax rejection, exact-65536 token-rich valid frame and recovery passed", flush=True)
+    print("h0-mcp 0.1.9 initialization, discovery, input limits, envelope and C ABI syntax rejection, exact-65536 token-rich valid frame and recovery passed", flush=True)
     verify_redis(exe("h0-redis"))
     print("h0-redis loopback RESP2 commands passed", flush=True)
 
