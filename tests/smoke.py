@@ -1,4 +1,4 @@
-"""Exercise the five installed Windows commands with local fixtures."""
+"""Exercise the eight installed Windows commands with local fixtures."""
 import json
 from pathlib import Path
 import queue
@@ -6,6 +6,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import zipfile
+import zlib
 from threading import Thread
 
 
@@ -185,11 +187,57 @@ def verify_redis(command):
             server.stdout.close()
 
 
+def verify_sql(command):
+    query = ("CREATE TABLE t (id INT, label TEXT); "
+             "INSERT INTO t VALUES (1, 'H0'), (2, 'agent'); SELECT * FROM t ORDER BY id;")
+    expected = [[1, "H0"], [2, "agent"]]
+    assert json.loads("\n".join(run(command, "--json", "-c", query))) == expected
+    assert json.loads("\n".join(run(command, "--json", input_bytes=query.encode()))) == expected
+    print("H0 SQL installed shim: create, insert, ordered JSON query and stdin passed", flush=True)
+
+
+def verify_wasm(command, folder):
+    module = folder / "answer.wasm"
+    module.write_bytes(bytes.fromhex("0061736d010000000105016000017f03020100070a0106616e7377657200000a06010400412a0b"))
+    assert run(command, str(module), "answer") == ["42"]
+    assert "export func answer -> #0" in "\n".join(run(command, "--inspect", str(module)))
+    print("H0 WASM installed shim: exported function and module inspection passed", flush=True)
+
+
+def verify_zip(command, folder):
+    payload = b"H0 archive payload\n" * 2048
+    (folder / "hello.txt").write_bytes(payload)
+
+    def zip_run(*args):
+        return subprocess.run([str(command), *args], cwd=folder, capture_output=True,
+                              timeout=15, check=True).stdout
+
+    zip_run("a", "roundtrip.zip", "hello.txt")
+    assert b"CRC-32 passed" in zip_run("t", "roundtrip.zip")
+    assert zip_run("p", "roundtrip.zip", "hello.txt") == payload
+    entries = json.loads(zip_run("l", "--json", "roundtrip.zip"))
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry["name"] == "hello.txt"
+    assert entry["size"] == len(payload)
+    assert entry["method"] == 8
+    assert entry["crc32"] == format(zlib.crc32(payload), "08x")
+    with zipfile.ZipFile(folder / "roundtrip.zip") as reference:
+        assert reference.namelist() == ["hello.txt"]
+        assert reference.read("hello.txt") == payload
+        assert reference.getinfo("hello.txt").compress_type == zipfile.ZIP_DEFLATED
+        assert reference.testzip() is None
+    print("H0 ZIP installed shim: DEFLATE, full-byte extraction, listing and independent CRC passed", flush=True)
+
+
 def main(shims, scratch):
     def exe(name):
         return shims / (name + ".exe")
 
     with tempfile.TemporaryDirectory(prefix="h0 smoke ", dir=scratch) as folder:
+        verify_sql(exe("h0-sql"))
+        verify_wasm(exe("h0-wasm"), Path(folder))
+        verify_zip(exe("h0-zip"), Path(folder))
         log = Path(folder) / "search.txt"
         log.write_bytes(b"first\nH0 smoke match\nlast\n")
         verify_grep(exe("h0-grep"), log)

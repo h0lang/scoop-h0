@@ -7,6 +7,7 @@ scoop bucket add h0 https://github.com/h0lang/scoop-h0
 scoop install h0/h0
 scoop install h0/h0-jq
 scoop install h0/h0-grep
+scoop install h0/h0-sql h0/h0-wasm h0/h0-zip
 ```
 
 | Package | Command | Purpose |
@@ -17,6 +18,9 @@ scoop install h0/h0-grep
 | `h0/h0-mcp` | `h0-mcp` | Five local MCP tools over stdio |
 | `h0/h0-md` | `h0-md` | Markdown to HTML |
 | `h0/h0-redis` | `h0-redis` | RESP2 key-value server |
+| `h0/h0-sql` | `h0-sql` | SQL queries over in-memory tables |
+| `h0/h0-wasm` | `h0-wasm` | WebAssembly execution and module inspection |
+| `h0/h0-zip` | `h0-zip` | ZIP creation, listing, testing and extraction |
 
 The `h0-grep` package now installs [v0.2.3](https://github.com/h0lang/h0-grep/releases/tag/v0.2.3), accepting a literal closing bracket as the first bracket-expression item for BRE and ERE. Installed-command smoke checks cover negation, POSIX classes and incomplete-class rejection while retaining the existing search and whole-word checks. The exact-limit EOF correction from 0.2.2 is retained. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
 
@@ -35,3 +39,7 @@ The `h0-redis` package installs [v0.2.0](https://github.com/h0lang/h0-redis/rele
 For MCP, point your client's stdio command to the installed executable using the [client setup guide](https://github.com/h0lang/h0-mcp#connect-an-mcp-client).
 
 The `h0-jq` package installs [v0.2.5](https://github.com/h0lang/h0-jq/releases/tag/v0.2.5). Installed-command checks cover exact decoded duplicate keys and length behavior through stdin and files, retaining earlier smoke checks. Existing users can run `scoop update`, then `scoop update h0-jq`.
+
+This project-owned bucket provides eight native utilities plus the compiler, nine packages in total. It is separate from Scoop's official buckets. Packages here target Windows x64.
+
+The SQL, WebAssembly and ZIP packages install their versioned v0.1.0 executables. Installed-shim checks create and query SQL rows through command arguments and stdin, execute and inspect a WebAssembly export, and create a DEFLATE ZIP verified against Python's independent ZIP reader and CRC-32 implementation. These bounded package checks do not claim complete SQL, WASI or archive-format compatibility. Native binaries are standalone; Python is a CI test dependency.

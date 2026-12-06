@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install Scoop and verify the compiler and five tools
+      - name: Install Scoop and verify the compiler and eight tools
         shell: pwsh
         env:
           TEMP: ${{ env.SCOOP_JOB_ROOT }}/tmp
