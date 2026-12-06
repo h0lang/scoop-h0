@@ -17,12 +17,22 @@ def run(command, *args, input_bytes=None):
 
 
 def verify_grep(command, log):
-    assert run(command, "--version") == ["h0-grep 0.2.2"]
+    assert run(command, "--version") == ["h0-grep 0.2.3"]
     assert run(command, "-Fn", "H0 smoke", str(log)) == ["2:H0 smoke match"]
     assert run(command, "-Eon", "[0-9]+", input_bytes=b"id=12 next=7\n") == ["1:12", "1:7"]
     assert run(command, "-Ew", "[^a]{0,2}", input_bytes=b" a\n") == [" a"]
     assert run(command, "-Eow", "[^a]{0,2}", input_bytes=b" a\n") == []
     assert run(command, "-Ewc", "[^a]{0,2}", input_bytes=b" a\n") == ["1"]
+    assert run(command, "-Eo", "[]a]+", input_bytes=b"]aX]\n") == ["]a", "]"]
+    assert run(command, "-Go", "[]a]*", input_bytes=b"a]b\n") == ["a]"]
+    assert run(command, "-Eo", "[^]a]+", input_bytes=b"]ab cb\n") == ["b cb"]
+    assert run(command, "-Eo", "[][:digit:]]+", input_bytes=b"]12x3\n") == ["]12", "3"]
+    for pattern in ("[]", "[^]"):
+        result = subprocess.run([str(command), "-E", pattern], input=b"]a\n",
+                                capture_output=True, timeout=15)
+        assert result.returncode == 2 and not result.stdout
+        assert b"invalid regular expression" in result.stderr
+
 
 
 def verify_mcp(command):
@@ -145,7 +155,7 @@ def main(shims, scratch):
         log = Path(folder) / "search.txt"
         log.write_bytes(b"first\nH0 smoke match\nlast\n")
         verify_grep(exe("h0-grep"), log)
-        print("h0-grep version, fixed-string, regex and whole-word regressions passed", flush=True)
+        print("h0-grep 0.2.3 version, fixed-string, regex, whole-word and literal-bracket regressions passed", flush=True)
         assert run(exe("h0-jq"), "-nc", "[1,2,3,4] | add") == ["10"]
         assert run(exe("h0-jq"), "-c", "keys", input_bytes=b'{"z":1,"a":2}') == ['["a","z"]']
         assert run(exe("h0-jq"), "-c", "keys", input_bytes=b'[7,8]') == ['[0,1]']
