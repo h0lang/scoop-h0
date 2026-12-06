@@ -1,12 +1,12 @@
 {
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Native stdio MCP server with four local tools.",
   "homepage": "https://github.com/h0lang/h0-mcp",
   "license": "Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/h0lang/h0-mcp/releases/download/v0.1.9/h0-mcp-windows-x64.exe",
-      "hash": "e21c20479601b1a84a3201f26d060699db8bf0fd9d7d673362c03f2afa1be4e9",
+      "url": "https://github.com/h0lang/h0-mcp/releases/download/v0.1.10/h0-mcp-windows-x64.exe",
+      "hash": "a6a08644b76239098cd4502c644f778df7c45040bdb903b522c066f75c629f59",
       "bin": [
         [
           "h0-mcp-windows-x64.exe",
