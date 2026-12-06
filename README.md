@@ -18,7 +18,7 @@ scoop install h0/h0-grep
 | `h0/h0-md` | `h0-md` | Markdown to HTML |
 | `h0/h0-redis` | `h0-redis` | RESP2 key-value server |
 
-The `h0-grep` package now installs [v0.2.2](https://github.com/h0lang/h0-grep/releases/tag/v0.2.2), accepting exact-limit final records at EOF while retaining the raw 64 MiB record limit and existing separator boundaries. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
+The `h0-grep` package now installs [v0.2.3](https://github.com/h0lang/h0-grep/releases/tag/v0.2.3), accepting a literal closing bracket as the first bracket-expression item for BRE and ERE. Installed-command smoke checks cover negation, POSIX classes and incomplete-class rejection while retaining the existing search and whole-word checks. The exact-limit EOF correction from 0.2.2 is retained. Existing users can refresh the bucket and upgrade with `scoop update`, then `scoop update h0-grep`.
 
 The `h0` package version `0.1.1.3` installs the [v0.1.1 native bundle r3](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-05-r3.zip) from [source 8c4fb109](https://github.com/h0lang/h0/tree/8c4fb109c6f5d7bfb31dc9a185e05dbc62fff832). This packaging revision includes available native check diagnostics on failed `h0 build` and `h0 run` compilations while preserving the original exit status. The installed-shim regression checks the selected unknown-call E103 case and hint; it is not a new compiler semantic version. Existing users can run `scoop update`, then `scoop update h0`.
 
