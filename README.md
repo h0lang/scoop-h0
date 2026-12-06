@@ -33,3 +33,5 @@ The `h0-mcp` package installs [native v0.1.11](https://github.com/h0lang/h0-mcp/
 The `h0-redis` package installs [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0). The installed-command smoke covers Hash fields and selection between isolated databases in addition to PING/SET/GET. Existing users can refresh the bucket with `scoop update`, then run `scoop update h0-redis`.
 
 For MCP, point your client's stdio command to the installed executable using the [client setup guide](https://github.com/h0lang/h0-mcp#connect-an-mcp-client).
+
+The `h0-jq` package installs [v0.2.5](https://github.com/h0lang/h0-jq/releases/tag/v0.2.5). Installed-command checks cover exact decoded duplicate keys and length behavior through stdin and files, retaining earlier smoke checks. Existing users can run `scoop update`, then `scoop update h0-jq`.
