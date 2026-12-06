@@ -35,6 +35,31 @@ def verify_grep(command, log):
 
 
 
+def verify_md(command, folder):
+    doc = folder / "document.md"
+    markdown = b"\xef\xbb\xbf# H0 smoke\n\n**bold**\n"
+    doc.write_bytes(markdown)
+    expected = ["<h1>H0 smoke</h1>", "<p><strong>bold</strong></p>"]
+    assert run(command, str(doc)) == expected
+    assert run(command, input_bytes=markdown) == expected
+    cap = 64 * 1024 * 1024
+    prefix, suffix = b"# Start\n\n", b"\n\n# End\n"
+    expected_html = b"<h1>Start</h1>\n<h1>End</h1>\n"
+    capacity_file = folder / "capacity.md"
+    for length in (cap, cap + 1):
+        data = prefix + b" " * (length - len(prefix) - len(suffix)) + suffix
+        assert len(data) == length
+        capacity_file.write_bytes(data)
+        for arguments, payload in (([], data), ([str(capacity_file)], None)):
+            result = subprocess.run([str(command), *arguments], input=payload,
+                                    capture_output=True, timeout=30)
+            want = (0, expected_html) if length == cap else (2, b"")
+            assert (result.returncode, result.stdout) == want, result
+            if length == cap:
+                assert result.stderr == b"", result
+    print("h0-md 0.1.3 exact-cap stdin/file and oversize rejection passed", flush=True)
+
+
 def verify_mcp(command):
     def require(condition, message):
         if not condition:
@@ -160,12 +185,7 @@ def main(shims, scratch):
         assert run(exe("h0-jq"), "-c", "keys", input_bytes=b'{"z":1,"a":2}') == ['["a","z"]']
         assert run(exe("h0-jq"), "-c", "keys", input_bytes=b'[7,8]') == ['[0,1]']
         print("h0-jq JSON query and sorted object/array keys passed", flush=True)
-        doc = Path(folder) / "document.md"
-        markdown = b"\xef\xbb\xbf# H0 smoke\n\n**bold**\n"
-        doc.write_bytes(markdown)
-        expected = ["<h1>H0 smoke</h1>", "<p><strong>bold</strong></p>"]
-        assert run(exe("h0-md"), str(doc)) == expected
-        assert run(exe("h0-md"), input_bytes=markdown) == expected
+        verify_md(exe("h0-md"), Path(folder))
         print("h0-md UTF-8 signature handling passed for file and stdin", flush=True)
 
     verify_mcp(exe("h0-mcp"))
