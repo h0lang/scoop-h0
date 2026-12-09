@@ -240,13 +240,29 @@ jobs:
                   require(completed.stdout == b'', name + ' leaked diagnostics to stdout')
                   require(str(fixture).encode('utf-8') in diagnostic, name + ' missing original source context')
               require(not failed_app.exists(), 'Failed build published an artifact')
+          valid_fixture = scratch / 'valid-arguments.h0'
+          valid_fixture.write_bytes(b'0 .42\n')
+          argument_checks = []
+          for options, message in [(['--json'], b'unknown option: --json'),
+                                   (['--target'], b'missing value for --target'),
+                                   (['--target', 'bogus', '--target', 'win'], b'unknown target: bogus')]:
+              completed = subprocess.run(command_prefix + ['check', str(valid_fixture)] + options,
+                                         cwd=scratch, env=child_env, stdin=subprocess.DEVNULL,
+                                         capture_output=True, timeout=90)
+              require(completed.returncode == 2 and completed.stdout == b'' and message in completed.stderr,
+                      'Installed r4 argument rejection failed: ' + repr((options, completed.returncode,
+                                                                       completed.stdout, completed.stderr)))
+              argument_checks.append({'options': options, 'exit': completed.returncode,
+                                      'stdout': completed.stdout.decode('utf-8'),
+                                      'stderr': completed.stderr.decode('utf-8')})
           record = {'passed': True, 'installed_shim': str(shim), 'shim_format': suffix,
                     'source_fixture_hex': fixture.read_bytes().hex(), 'commands': commands,
-                    'selected_negative_checks': 3, 'failed_artifact_absent': not failed_app.exists(),
+                    'selected_negative_checks': 3, 'argument_rejections': argument_checks,
+                    'failed_artifact_absent': not failed_app.exists(),
                     'model_calls': 0, 'persistent_server_started': False}
           (scratch / 'verification.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n',
                                                     encoding='utf-8')
-          print('H0_NATIVE_R3_INSTALLED_SHIM_DIAGNOSTICS ' + json.dumps(record, ensure_ascii=False))
+          print('H0_NATIVE_R4_INSTALLED_SHIM_DIAGNOSTICS ' + json.dumps(record, ensure_ascii=False))
           '@ | python -B - $command.Source $shimDirectory $env:RUNNER_TEMP $compilerProbeHost
               if ($LASTEXITCODE -ne 0) { throw 'Installed H0 shim diagnostic regression failed' }
               Write-Host 'H0 compiler shim, source check, build and native calendar verified.'
